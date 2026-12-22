@@ -1,0 +1,34 @@
+# Reference: <https://nura.eco/devicepkg>
+maintainer=""
+pkgname=device-samsung-a022f
+pkgver=1
+pkgrel=0
+pkgdesc="Samsung a022f"
+url="https://nura.eco"
+arch="armv7"
+license="MIT"
+depends="
+	android-tools-mkbootimg
+	linux-samsung-a022f
+	postmarketos-base
+	postmarketos-base-downstream
+	"
+makedepends="devicepkg-dev"
+source="
+	deviceinfo
+	modules-initfs
+	"
+options="!archcheck !check"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+}
+
+sha512sums="
+5151684678b93ab03a75e7eb0498feb76b96896e6f14a289c813935f2a82028acedaa1893ca1aba40b20c59d6bd771dfda7911f735a77c6c7bf13a0657374c27  deviceinfo
+e70bae17df23dcaaaea0e2d3616556f04baa23f8ee1357785c0f539bf97282d8ddff53953e155b72689bb73beb38c2da3d08de2a61e866684edfa10a6593885d  modules-initfs
+"

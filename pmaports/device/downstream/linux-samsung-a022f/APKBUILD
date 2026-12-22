@@ -1,0 +1,73 @@
+# Reference: <https://nura.eco/vendorkernel>
+maintainer=""
+pkgname=linux-samsung-a022f
+pkgver=4.14.186
+pkgrel=0
+pkgdesc="Samsung Galaxy A02 (SM-A022F) downstream kernel"
+arch="armv7"
+url="https://opensource.samsung.com"
+license="GPL-2.0-only"
+makedepends="
+	bash
+	bc
+	bison
+	devicepkg-dev
+	dtc
+	elfutils-dev
+	findutils
+	flex
+	gcompat
+	linux-headers
+	openssl-dev
+	pahole
+	perl
+	python3
+	xz
+	"
+source="
+	fix-uaccess-range-ok-gcc.patch
+	gcc13-fix-arm-uaccess.patch
+	config-${pkgname#linux-}.$arch
+	"
+options="
+	!check
+	!strip
+	!tracedeps
+	pmb:cross-native
+	"
+_outdir="out"
+_carch="arm"
+_config="config-${pkgname#linux-}.$arch"
+_flavor="${pkgname#linux-}"
+
+prepare() {
+	default_prepare
+	REPLACE_GCCH=0
+	. downstreamkernel_prepare
+	sed -i 's/always_inline, unused/unused/' include/linux/compiler-gcc.h
+	sed -i 's,$(srctree)/scripts/dtc/dtc_overlay,$(DTC),g' scripts/Makefile.lib
+	find arch/arm -name "*.S" -exec sed -i -e 's/#alloc,[[:space:]]*#execinstr/"ax"/g' -e 's/#alloc,[[:space:]]*#write/"aw"/g' -e 's/#alloc/"a"/g' -e 's/#execinstr/"x"/g' -e 's/#write/"w"/g' {} +
+}
+
+build() {
+	unset LDFLAGS
+	make O="$_outdir" ARCH="$_carch" \
+		CROSS_COMPILE="armv7-alpine-linux-musleabihf-" \
+		CC="armv7-alpine-linux-musleabihf-gcc" \
+		KCFLAGS="-w -fgnu89-inline" \
+		CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
+		KBUILD_BUILD_VERSION="$((pkgrel + 1 ))"-postmarketOS
+}
+
+package() {
+	downstreamkernel_package "$builddir" "$pkgdir" "$_carch" \
+		"${pkgname#linux-}" "$_outdir"
+	mkdir -p "$pkgdir"/boot/dtbs
+	find "$_outdir/arch/$_carch/boot" -name "*.dtb" -exec cp {} "$pkgdir"/boot/dtbs/ \;
+}
+
+sha512sums="
+abff69ff0afce74b815eec6ba9092d65585a29189ed82c4584c66ac5d4cd845a46d4a13ba3fb2c7f956665a6c34f26fc99b6a2fcb18a196aa81455b3c4e7f665  fix-uaccess-range-ok-gcc.patch
+74de17d9679925fc13d7b18bec13303a393f6f64ba4d0b1f764685f7df5774b596e9c6f308cc21706c9962ccdf0caa6ca19a38f10068e76ea419242870a93103  gcc13-fix-arm-uaccess.patch
+bd5c52e9a701effc11e79132305ba3f3b742fbe9f3e3a8ec07d5a046fddaa16d6f81f2945216de748c424904f15313d7e2cb41fd2084c69b3414624061e2952f  config-samsung-a022f.armv7
+"

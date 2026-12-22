@@ -1,0 +1,14 @@
+#!/sbin/openrc-run
+name="Galaxy A02 MT6739 Connectivity"
+
+depend() {
+    need localmount
+    after modules udev udev-settle
+    before wpa_supplicant networkmanager
+}
+
+start() {
+    ebegin "Initializing MT6739 Wi-Fi connectivity"
+    /usr/local/sbin/a02-connectivity-up.sh >/var/log/a02-connectivity.log 2>&1
+    eend $?
+}
